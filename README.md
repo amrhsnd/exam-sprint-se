@@ -45,7 +45,7 @@ Choose **Change exam → Fundamentals of Statistical Learning**. The Sapienza Fo
 
 Every question has four choices, a teaching explanation, and references to its source material. PDF references use the physical PDF page number. The bank includes 120 additional numerical practice questions across 20 calculation families, identified by the `numerical_practice` tag. These reinforce calculations with different values rather than representing extra syllabus topics.
 
-FoSL math and R code display as plain text so they remain readable offline. Selected answers are compared exactly, preserving distinctions such as `*` versus `%*%`, `&` versus `&&`, Greek symbols, and decimal points. Progress remains separate for each exam.
+FoSL questions use `\(...\)` delimiters for mathematical expressions, which MathJax typesets when available. R code uses literal text. Selected answers are compared exactly, preserving distinctions such as `*` versus `%*%`, `&` versus `&&`, Greek symbols, and decimal points. Progress remains separate for each exam.
 
 The archive has no separate lecture slide files for hypothesis testing or Bayesian inference; these questions use the supplied training sets. The bank reflects the available archive, including its scope limits. R questions develop understanding of code and results; writing and running the course's R exercises still requires execution practice in R/RStudio.
 

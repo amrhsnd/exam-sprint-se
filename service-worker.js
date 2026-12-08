@@ -1,5 +1,5 @@
-const APP_VERSION = "20261207-fosl-v1";
-const CACHE_NAME = "exam-sprint-v20";
+const APP_VERSION = "20261208-fosl-math-v1";
+const CACHE_NAME = "exam-sprint-v21";
 const ASSETS = [
   "./",
   "./index.html",

@@ -21,7 +21,7 @@ const sandbox = {
 };
 vm.runInNewContext(appCode.replace(/\}\)\(\);\s*$/, `
   globalThis.testApi = { app, normalizeCards, normalizeForCompare, buildChoices,
-    buildLessonQueue, renderSourceReferences, renderAnswerContent, renderAnswer, stateStorageKey,
+    buildLessonQueue, renderPrompt, renderSourceReferences, renderAnswerContent, renderAnswer, stateStorageKey,
     selectExam, submitChoice };
 })();`), sandbox);
 const api = sandbox.testApi;
@@ -122,15 +122,23 @@ assert.equal(new Set(queue).size, queue.length, "Lesson repeats a question befor
 assert.ok(queue.every((id) => ids.has(id)), "Lesson includes unknown questions");
 assert.notEqual(api.stateStorageKey(exam.id), api.stateStorageKey("smart-environments"), "Course progress shares another course's storage key");
 
-if (bank.metadata.math_format === "plain_text") {
-  assert.notEqual(api.normalizeForCompare("*"), api.normalizeForCompare("%*%"), "R elementwise and matrix operators must score differently");
-  assert.notEqual(api.normalizeForCompare("&"), api.normalizeForCompare("&&"), "R vector and scalar operators must score differently");
-  assert.notEqual(api.normalizeForCompare("π"), api.normalizeForCompare("p"), "Greek symbols and Latin letters must remain distinct");
-  assert.notEqual(api.normalizeForCompare("0.1"), api.normalizeForCompare("01"), "Decimal points must remain significant");
-  assert.notEqual(api.normalizeForCompare("x[!is.na(x)]"), api.normalizeForCompare("x[is.na(x)]"), "Negated R predicates must remain distinct");
-  assert.equal(api.renderAnswerContent("sqrt(x^2) < 3"), "sqrt(x^2) &lt; 3", "Plain math must not be interpreted as TeX");
-  assert.ok(!api.renderAnswer({ type: "formula", answer: "x^2=9", latex: "x^2=9" }).includes("math-block"), "Plain math formula card still invokes TeX");
-}
+assert.equal(bank.metadata.math_format, "explicit_tex");
+assert.notEqual(api.normalizeForCompare("*"), api.normalizeForCompare("%*%"), "R elementwise and matrix operators must score differently");
+assert.notEqual(api.normalizeForCompare("&"), api.normalizeForCompare("&&"), "R vector and scalar operators must score differently");
+assert.notEqual(api.normalizeForCompare("π"), api.normalizeForCompare("p"), "Greek symbols and Latin letters must remain distinct");
+assert.notEqual(api.normalizeForCompare("0.1"), api.normalizeForCompare("01"), "Decimal points must remain significant");
+assert.notEqual(api.normalizeForCompare("x[!is.na(x)]"), api.normalizeForCompare("x[is.na(x)]"), "Negated R predicates must remain distinct");
+assert.equal(api.renderAnswerContent("sqrt(x^2) < 3"), "sqrt(x^2) &lt; 3", "Plain math must not be interpreted as TeX");
+assert.ok(!api.renderAnswer({ type: "formula", answer: "x^2=9", latex: "x^2=9" }).includes("math-block"), "Plain math formula card still invokes TeX");
+
+const mathCard = api.app.cards.find((card) => card.id === "FOSL-P0028");
+assert.match(api.renderPrompt(mathCard), /\\\(P\(A \\mid\s+B\)\\\)/);
+assert.match(api.renderAnswerContent(mathCard.answer), /\\cap\s+B/);
+const calculation = api.app.cards.find((card) => card.id === "FOSL-N0006");
+assert.match(api.renderAnswer(calculation), /\\sqrt\{36\}/);
+const rCard = api.app.cards.find((card) => card.id === "FOSL-R0027");
+assert.equal(api.renderAnswerContent(rCard.answer), 'fit<span class="tex2jax_ignore">$</span>root');
+
 
 const readyData = Object.fromEntries(catalog.exams.filter((item) => item.status === "ready")
   .map((item) => [item.dataUrl, JSON.parse(read(item.dataUrl.replace(/^\.\//, "")))]));

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "20261207-fosl-v1";
+  const APP_VERSION = "20261208-fosl-math-v1";
   const EXAM_CATALOG_URL = `./data/exams.json?v=${APP_VERSION}`;
   const LEGACY_STORAGE_KEY = "exam-sprint-state-v1";
   const STATE_KEY_PREFIX = "exam-sprint-state";
@@ -40,7 +40,7 @@
     bindElements();
     bindEvents();
     applyTheme();
-    renderApp();
+    renderAll();
 
     try {
       app.exams = await loadExamCatalog();
@@ -89,7 +89,7 @@
       app.activeExam = null;
       app.session = emptySession();
       saveSettings({ activeExamId: "" });
-      renderApp();
+      renderAll();
       return;
     }
 
@@ -139,13 +139,13 @@
       return;
     }
 
-    renderApp();
+    renderAll();
   }
 
   async function selectExam(examId, options = {}) {
     const exam = app.exams.find((item) => item.id === examId);
     if (!exam) {
-      renderApp();
+      renderAll();
       if (!options.quiet) showToast("That exam is not available yet.");
       return;
     }
@@ -488,21 +488,9 @@
 
   function renderAll() {
     renderAppFrame();
-    renderShell();
+    if (app.activeExam) renderShell();
     renderLesson();
     typesetMath(document.querySelector("main"));
-  }
-
-  function renderApp() {
-    renderAppFrame();
-
-    if (!app.activeExam) {
-      app.els.lessonPanel.innerHTML = renderExamPicker();
-      return;
-    }
-
-    renderShell();
-    renderLesson();
   }
 
   function renderAppFrame() {
@@ -623,13 +611,13 @@
     if (card.promptLatex) {
       return `
         <div class="prompt prompt-with-math">
-          <span>${escapeHtml(card.prompt)}</span>
+          <span>${renderQuestionText(card.prompt)}</span>
           <div class="math-block">${renderLatex(card.promptLatex, true)}</div>
         </div>
       `;
     }
 
-    return `<p class="prompt">${escapeHtml(card.prompt)}</p>`;
+    return `<p class="prompt">${renderQuestionText(card.prompt)}</p>`;
   }
 
   function renderKindBody(card) {
@@ -681,8 +669,8 @@
 
   function renderAnswer(card) {
     const answer = card.fullText || card.answer;
-    const plainMath = app.data?.metadata?.math_format === "plain_text";
-    const formula = plainMath ? "" : card.latex || (card.type === "formula" && isStandaloneFormulaText(answer) ? answer : "");
+    const explicitMath = usesExactAnswerMatching();
+    const formula = explicitMath ? "" : card.latex || (card.type === "formula" && isStandaloneFormulaText(answer) ? answer : "");
     const formulaBlock = formula ? `<div class="math-block">${renderLatex(formula, true)}</div>` : "";
     const answerText =
       !formula || normalizeForCompare(formula) !== normalizeForCompare(answer)
@@ -690,7 +678,7 @@
         : "";
     const explanation =
       card.explanation && card.explanation !== answer
-        ? `<p class="answer-explanation">${escapeHtml(card.explanation)}</p>`
+        ? `<p class="answer-explanation">${renderQuestionText(card.explanation)}</p>`
         : "";
 
     return `
@@ -721,9 +709,19 @@
       : "";
   }
 
+  function renderQuestionText(value) {
+    const text = escapeHtml(value);
+    if (app.data?.metadata?.math_format === "explicit_tex") {
+      // MathJax also accepts dollar delimiters for other exams. Keep R's
+      // list-access operator outside its search for math.
+      return text.replaceAll("$", '<span class="tex2jax_ignore">$</span>');
+    }
+    return text;
+  }
+
   function renderAnswerContent(value) {
     const text = String(value || "");
-    if (app.data?.metadata?.math_format === "plain_text") return escapeHtml(text);
+    if (usesExactAnswerMatching()) return renderQuestionText(text);
     const source = findCardByAnswer(text);
 
     if (source && source.latex && source.type === "formula") {
@@ -1166,8 +1164,13 @@
     }
   }
 
+  function usesExactAnswerMatching() {
+    const format = app.data?.metadata?.math_format;
+    return format === "plain_text" || format === "explicit_tex";
+  }
+
   function normalizeForCompare(value) {
-    if (app.data?.metadata?.math_format === "plain_text") {
+    if (usesExactAnswerMatching()) {
       return String(value ?? "").normalize("NFC").trim();
     }
     return String(value || "")

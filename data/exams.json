@@ -43,6 +43,13 @@
       "status": "ready"
     },
     {
+      "id": "fundamentals-statistical-learning",
+      "title": "Fundamentals of Statistical Learning",
+      "description": "822 questions across 36 topics, with worked calculations, R labs, exam practice, teaching explanations, and source references.",
+      "dataUrl": "./data/fosl_question_bank.json",
+      "status": "ready"
+    },
+    {
       "id": "new-exam",
       "title": "New Exam",
       "description": "Add this exam's question JSON when the material is ready.",

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const APP_VERSION = "20260720-focus-review-exam-v1";
+  const APP_VERSION = "20261207-fosl-v1";
   const EXAM_CATALOG_URL = `./data/exams.json?v=${APP_VERSION}`;
   const LEGACY_STORAGE_KEY = "exam-sprint-state-v1";
   const STATE_KEY_PREFIX = "exam-sprint-state";
@@ -306,6 +306,7 @@
       answerGroup: `question-${question.type || "short_answer"}`,
       choices: (question.choices || question.options || []).map(formatQuestionAnswer),
       explanation: question.explanation || "",
+      source_refs: question.source_refs || [],
       tags: question.tags || []
     }));
 
@@ -680,7 +681,8 @@
 
   function renderAnswer(card) {
     const answer = card.fullText || card.answer;
-    const formula = card.latex || (card.type === "formula" && isStandaloneFormulaText(answer) ? answer : "");
+    const plainMath = app.data?.metadata?.math_format === "plain_text";
+    const formula = plainMath ? "" : card.latex || (card.type === "formula" && isStandaloneFormulaText(answer) ? answer : "");
     const formulaBlock = formula ? `<div class="math-block">${renderLatex(formula, true)}</div>` : "";
     const answerText =
       !formula || normalizeForCompare(formula) !== normalizeForCompare(answer)
@@ -695,11 +697,33 @@
       ${formulaBlock}
       ${answerText}
       ${explanation}
+      ${renderSourceReferences(card)}
     `;
+  }
+
+  function renderSourceReferences(card) {
+    const sources = app.data?.metadata?.sources;
+    if (!Array.isArray(sources) || !Array.isArray(card.source_refs)) return "";
+
+    const references = card.source_refs.map((reference) => {
+      const source = sources.find((item) => item.id === reference.source_id);
+      if (!source?.title) return "";
+      const pages = Array.isArray(reference.pages)
+        ? reference.pages.filter((page) => Number.isInteger(page) && page > 0)
+        : [];
+      const isPdf = source.format === ".pdf" || /\.pdf$/i.test(source.path || "");
+      const locator = isPdf && pages.length ? `, PDF ${pages.length === 1 ? "page" : "pages"} ${pages.join(", ")}` : "";
+      return `${source.title}${locator}`;
+    }).filter(Boolean);
+
+    return references.length
+      ? `<p class="answer-explanation"><small>Source: ${escapeHtml(references.join("; "))}</small></p>`
+      : "";
   }
 
   function renderAnswerContent(value) {
     const text = String(value || "");
+    if (app.data?.metadata?.math_format === "plain_text") return escapeHtml(text);
     const source = findCardByAnswer(text);
 
     if (source && source.latex && source.type === "formula") {
@@ -1143,6 +1167,9 @@
   }
 
   function normalizeForCompare(value) {
+    if (app.data?.metadata?.math_format === "plain_text") {
+      return String(value ?? "").normalize("NFC").trim();
+    }
     return String(value || "")
       .toLowerCase()
       .replace(/\u2265/g, ">=")

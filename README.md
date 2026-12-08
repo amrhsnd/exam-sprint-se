@@ -38,3 +38,22 @@ Then open the shown address on your phone. If the phone is on the same Wi-Fi as 
 1. Put the new question bank JSON in `data/`, for example `data/my_exam_quiz_data.json`.
 2. Add it to `data/exams.json` with `"status": "ready"`.
 3. Keep `data/se_duolingo_quiz_data.json` in place; that is the original Smart Environments exam.
+
+## Study Fundamentals of Statistical Learning
+
+Choose **Change exam → Fundamentals of Statistical Learning**. The Sapienza FoSL bank contains 822 questions across 36 topics based on the supplied course archive dated 7 December 2026. It covers probability, distributions, random vectors, conditional expectation, simulation, graphical models, convergence, statistical inference, bootstrap, density estimation, statistical distances, hypothesis testing, Bayesian inference, R, and the classwork.
+
+Every question has four choices, a teaching explanation, and references to its source material. PDF references use the physical PDF page number. The bank includes 120 additional numerical practice questions across 20 calculation families, identified by the `numerical_practice` tag. These reinforce calculations with different values rather than representing extra syllabus topics.
+
+FoSL math and R code display as plain text so they remain readable offline. Selected answers are compared exactly, preserving distinctions such as `*` versus `%*%`, `&` versus `&&`, Greek symbols, and decimal points. Progress remains separate for each exam.
+
+The archive has no separate lecture slide files for hypothesis testing or Bayesian inference; these questions use the supplied training sets. The bank reflects the available archive, including its scope limits. R questions develop understanding of code and results; writing and running the course's R exercises still requires execution practice in R/RStudio.
+
+The standalone `exam-sprint-offline.html` includes the new bank. Rebuild and validate it after changing course content:
+
+```sh
+node scripts/build-offline.mjs
+node scripts/validate-fosl.mjs
+```
+
+Validation checks question structure, answer uniqueness, source/page references, app scoring and feedback, saved progress, existing exam compatibility, cache inclusion, and the embedded standalone bank.
